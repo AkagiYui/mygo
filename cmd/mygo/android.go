@@ -214,6 +214,22 @@ func (t *androidToolchain) buildGo(ctx context.Context, c, dc *Config, tk *task,
 		return err
 	}
 	os.Remove(strings.TrimSuffix(out, ".so") + ".h")
+	natives, err := c.natives("android", a.goarch)
+	if err != nil {
+		return err
+	}
+	for _, n := range natives {
+		if !strings.HasSuffix(n.name, ".so") {
+			continue
+		}
+		data, err := os.ReadFile(n.path)
+		if err != nil {
+			return fmt.Errorf("read android native library %s: %w", n.name, err)
+		}
+		if err := os.WriteFile(filepath.Join(jniLibs, abi, filepath.Base(n.name)), data, 0o755); err != nil {
+			return fmt.Errorf("stage android native library %s: %w", n.name, err)
+		}
+	}
 	return checkSize(out, opts.maxSize)
 }
 
@@ -514,7 +530,7 @@ func (t *androidToolchain) gradle(ctx context.Context, c, dc *Config, dir, work,
 	}
 	assets := filepath.Join(work, "assets")
 	os.RemoveAll(assets)
-	list, err := dc.appResources("android", "arm64")
+	list, err := dc.resourcesWith("android", "arm64", nil, reservedNames(dc, "android")...)
 	if err != nil {
 		return err
 	}
@@ -630,10 +646,30 @@ func buildAndroid(c *Config, opts buildOptions, arch string) ([]string, error) {
 		if _, err := c.phoneModules("android", opts.debug); err != nil {
 			return err
 		}
+		autoABIs := arch == "" && len(c.Android.ABIs) == 0
+		built := 0
+		var lastSkipErr error
 		for _, abi := range abis {
+			if autoABIs {
+				var goarch string
+				for _, x := range androidABIs {
+					if x.abi == abi {
+						goarch = x.goarch
+					}
+				}
+				if _, err := c.natives("android", goarch); err != nil {
+					warnf("skipping %s: %v", abi, err)
+					lastSkipErr = err
+					continue
+				}
+			}
 			if err := t.buildGo(context.Background(), c, c, tk, opts, abi, jniLibs); err != nil {
 				return err
 			}
+			built++
+		}
+		if built == 0 && lastSkipErr != nil {
+			return lastSkipErr
 		}
 		tk.set("building the APK and the bundle (Gradle)")
 		return t.gradle(context.Background(), c, c, dir, work, jniLibs, opts.debug, ":app:assembleRelease", ":app:bundleRelease")
