@@ -25,6 +25,19 @@ object Text {
     private val bounds = Rect()
     private var bitmap: Bitmap? = null
 
+    private val systemMono: Typeface by lazy {
+        for (path in arrayOf("/system/fonts/DroidSansMono.ttf", "/system/fonts/RobotoMono-Regular.ttf")) {
+            val file = File(path)
+            if (file.isFile) {
+                try {
+                    return@lazy Typeface.createFromFile(file)
+                } catch (_: Throwable) {
+                }
+            }
+        }
+        Typeface.MONOSPACE
+    }
+
     /** The typeface of a CSS-like list of families, at a weight. */
     private fun typeface(families: String, weight: Long, italic: Boolean): Typeface {
         val key = "$families|$weight|$italic"
@@ -35,7 +48,7 @@ object Text {
             base = registered[f] ?: when (f.lowercase()) {
                 "", "system-ui", "sans-serif", "ui-sans-serif", "-apple-system" -> Typeface.SANS_SERIF
                 "serif", "ui-serif" -> Typeface.SERIF
-                "monospace", "ui-monospace" -> Typeface.MONOSPACE
+                "monospace", "ui-monospace" -> systemMono
                 else -> Typeface.create(f, Typeface.NORMAL).takeIf { it != Typeface.DEFAULT }
             }
             if (base != null) break

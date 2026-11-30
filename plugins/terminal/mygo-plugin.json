@@ -31,6 +31,16 @@
           "name": "ghostty-vt.dll",
           "sha256": "de56a362f12cce8be38e883ffc8aec90a890e0574eb73aac6e833a60fda26064",
           "url": "https://github.com/egoist/mygo/releases/download/libghostty-vt-befcdfd2c3a1/libghostty-vt-windows-arm64.dll"
+        },
+        "android-arm64": {
+          "name": "libghostty-vt.so",
+          "sha256": "799d036357ffebe89ef055bf10ab33440b7e38303f1eadc045cc9ca7e2506eb0",
+          "url": "https://github.com/AkagiYui/mygo/releases/download/libghostty-vt-befcdfd2c3a1-mobile/libghostty-vt-android-arm64.so"
+        },
+        "ios-arm64": {
+          "name": "libghostty-vt.dylib",
+          "sha256": "4c041bb0468e00419a4aaa592a12592602e71a7d0e0a0b164313ac1330198922",
+          "url": "https://github.com/AkagiYui/mygo/releases/download/libghostty-vt-befcdfd2c3a1-mobile/libghostty-vt-ios-arm64.dylib"
         }
       },
       "name": "libghostty-vt",

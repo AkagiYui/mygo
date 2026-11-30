@@ -175,6 +175,22 @@ func (t *androidToolchain) buildGo(ctx context.Context, c, dc *Config, tk *task,
 		return err
 	}
 	os.Remove(strings.TrimSuffix(out, ".so") + ".h")
+	natives, err := c.natives("android", a.goarch)
+	if err != nil {
+		return err
+	}
+	for _, n := range natives {
+		if !strings.HasSuffix(n.name, ".so") {
+			continue
+		}
+		data, err := os.ReadFile(n.path)
+		if err != nil {
+			return fmt.Errorf("read android native library %s: %w", n.name, err)
+		}
+		if err := os.WriteFile(filepath.Join(jniLibs, abi, filepath.Base(n.name)), data, 0o755); err != nil {
+			return fmt.Errorf("stage android native library %s: %w", n.name, err)
+		}
+	}
 	return nil
 }
 
