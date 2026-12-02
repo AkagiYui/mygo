@@ -608,6 +608,13 @@ func (t *androidToolchain) gradle(ctx context.Context, c, dc *Config, dir, work,
 	return nil
 }
 
+// androidSkipABIWarning formats the warning printed when an automatic
+// multi-ABI build skips an ABI that a plugin's native library lacks.
+func androidSkipABIWarning(abi string, miss *missingNativeError) string {
+	plugin := filepath.Base(miss.pkgDir)
+	return fmt.Sprintf("skipping %s: plugin %q (%s) has no build for %s; set android.abis to 64-bit ABIs (e.g. [\"arm64\", \"amd64\"]) to silence this warning", abi, plugin, miss.library, miss.target)
+}
+
 // abisIn returns the ABIs that Go was built for in jniLibs, which the
 // native modules' C builds for too.
 func abisIn(jniLibs string) []string {
@@ -658,9 +665,13 @@ func buildAndroid(c *Config, opts buildOptions, arch string) ([]string, error) {
 					}
 				}
 				if _, err := c.natives("android", goarch); err != nil {
-					warnf("skipping %s: %v", abi, err)
-					lastSkipErr = err
-					continue
+					var miss *missingNativeError
+					if errors.As(err, &miss) {
+						warnf("%s", androidSkipABIWarning(abi, miss))
+						lastSkipErr = err
+						continue
+					}
+					return err
 				}
 			}
 			if err := t.buildGo(context.Background(), c, c, tk, opts, abi, jniLibs); err != nil {

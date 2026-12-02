@@ -64,3 +64,16 @@ func TestStageIOSDylibFramework(t *testing.T) {
 		}
 	}
 }
+
+func TestAndroidSkipABIWarning(t *testing.T) {
+	msg := androidSkipABIWarning("armeabi-v7a", &missingNativeError{
+		pkgDir:  "/path/to/plugins/terminal",
+		library: "libghostty-vt",
+		target:  "android/arm",
+	})
+	for _, want := range []string{"armeabi-v7a", `"terminal"`, "libghostty-vt", "android/arm", "android.abis", "64-bit"} {
+		if !strings.Contains(msg, want) {
+			t.Errorf("warning missing %q: %s", want, msg)
+		}
+	}
+}

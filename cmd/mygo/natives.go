@@ -89,7 +89,11 @@ func (c *Config) nativesOfTarget(pkgs []nativePackage, goos, goarch, targetPrefi
 					return name, path, err
 				}
 				if !ok {
-					return "", "", fmt.Errorf("%s needs %s, which has no build for %s/%s", p.dir, l.Name, targetPrefix, goarch)
+					return "", "", &missingNativeError{
+						pkgDir:  p.dir,
+						library: l.Name,
+						target:  targetPrefix + "/" + goarch,
+					}
 				}
 				path, err := fetchNative(f)
 				return f.Name, path, err
@@ -117,6 +121,18 @@ func (c *Config) nativesOfTarget(pkgs []nativePackage, goos, goarch, targetPrefi
 		}
 	}
 	return list, nil
+}
+
+// missingNativeError reports that a plugin's native library has no build
+// for the requested platform target.
+type missingNativeError struct {
+	pkgDir  string
+	library string
+	target  string
+}
+
+func (e *missingNativeError) Error() string {
+	return fmt.Sprintf("%s needs %s, which has no build for %s", e.pkgDir, e.library, e.target)
 }
 
 // nativePackage is a package that names native libraries.
