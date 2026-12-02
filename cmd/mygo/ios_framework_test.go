@@ -2,6 +2,7 @@ package main
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -38,10 +39,12 @@ func TestStageIOSDylibFramework(t *testing.T) {
 	if runtime.GOOS != "darwin" {
 		t.Skip("install_name_tool requires macOS")
 	}
-	// Use a real Mach-O dylib from the system SDK or skip if unavailable.
-	src := "/tmp/ghostty-vt-ios/lib/libghostty-vt.dylib"
-	if _, err := os.Stat(src); err != nil {
-		t.Skip("no local iOS dylib fixture available")
+	if _, err := exec.LookPath("clang"); err != nil {
+		t.Skip("clang not available")
+	}
+	src := filepath.Join(t.TempDir(), "libghostty-vt.dylib")
+	if out, err := exec.Command("clang", "-dynamiclib", "-x", "c", "/dev/null", "-o", src).CombinedOutput(); err != nil {
+		t.Fatalf("build dummy dylib: %v\n%s", err, out)
 	}
 	bundle := t.TempDir()
 	cfg := &Config{Identifier: "com.example.app"}
@@ -53,6 +56,11 @@ func TestStageIOSDylibFramework(t *testing.T) {
 	if info, err := os.Stat(fwBin); err != nil || info.Size() == 0 {
 		t.Fatalf("expected framework binary at %s: %v", fwBin, err)
 	}
+	if out, err := exec.Command("otool", "-D", fwBin).CombinedOutput(); err != nil {
+		t.Fatalf("otool -D: %v\n%s", err, out)
+	} else if !strings.Contains(string(out), "@rpath/libghostty-vt.framework/libghostty-vt") {
+		t.Errorf("unexpected install name:\n%s", out)
+	}
 	plistData, err := os.ReadFile(filepath.Join(bundle, "Frameworks", "libghostty-vt.framework", "Info.plist"))
 	if err != nil {
 		t.Fatalf("read framework Info.plist: %v", err)
@@ -61,6 +69,19 @@ func TestStageIOSDylibFramework(t *testing.T) {
 	for _, want := range []string{"FMWK", "com.example.app.libghostty-vt", "17.0", "iPhoneOS"} {
 		if !strings.Contains(plist, want) {
 			t.Errorf("framework Info.plist missing %q:\n%s", want, plist)
+		}
+	}
+}
+
+func TestAndroidSkipABIWarning(t *testing.T) {
+	msg := androidSkipABIWarning("armeabi-v7a", &missingNativeError{
+		pkgDir:  "/path/to/plugins/terminal",
+		library: "libghostty-vt",
+		target:  "android/arm",
+	})
+	for _, want := range []string{"armeabi-v7a", `"terminal"`, "libghostty-vt", "android/arm", "android.abis", "64-bit"} {
+		if !strings.Contains(msg, want) {
+			t.Errorf("warning missing %q: %s", want, msg)
 		}
 	}
 }
