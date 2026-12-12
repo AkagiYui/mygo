@@ -12,7 +12,7 @@ import (
 // mapsSchemes tells that the web view loads no custom scheme, as
 // Android's: the app's schemes are served at https://<scheme>.localhost
 // (package schemehost), which pages and the core never see.
-var mapsSchemes = runtime.GOOS == "android"
+var mapsSchemes = runtime.GOOS == "android" && !openharmony
 
 // webURL is the URL the web view loads for url.
 func (w *window) webURL(url string) string {

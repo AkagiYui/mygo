@@ -167,6 +167,9 @@ func (b *Backend) Init(h platform.AppHandler, _ platform.AppOptions) error {
 	b.h = h
 	b.mainID.Store(goroutineID())
 	b.call(&wire.Theme{}, &b.theme)
+	if openharmony {
+		setHomeDirs(b.appInfo())
+	}
 	// Started for a background task: no frames until the user opens it.
 	b.background = b.appInfo().Background
 	b.startedHidden = b.background
