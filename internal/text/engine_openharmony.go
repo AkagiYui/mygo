@@ -27,7 +27,8 @@ type ohEngine struct {
 	appTypefaces map[string]uintptr
 	// byRune holds the font the system matched for a character the styled
 	// one does not have, as Chinese, Japanese and Korean need.
-	byRune    map[string]*Font
+	byRune    ohRuneCache
+	monoFaces map[ohFontStyle]uintptr
 	cjkLoaded []uintptr
 }
 
@@ -39,7 +40,8 @@ func newEngine() engine {
 		fonts:        map[string]*Font{},
 		scaled:       map[[2]uint64]uintptr{},
 		appTypefaces: map[string]uintptr{},
-		byRune:       map[string]*Font{},
+		byRune:       ohRuneCache{},
+		monoFaces:    make(map[ohFontStyle]uintptr),
 	}
 	e.mgr = ohFontMgrCreate()
 	return e
@@ -78,32 +80,6 @@ func (e *ohEngine) font(style Style) *Font {
 	f.strikeTop = size * 0.30
 	f.strikeThick = maxf(1, size/14)
 	e.fonts[key] = f
-	return f
-}
-
-// fontForRune returns a font of the style that has a glyph for r: the
-// styled one when it has, else the family the system matches the character
-// in, which is how a Latin font reaches Chinese, Japanese and Korean.
-func (e *ohEngine) fontForRune(r rune, style Style) *Font {
-	size := style.Size
-	if size <= 0 {
-		size = 14
-	}
-	weight := style.Weight
-	if weight == 0 {
-		weight = 400
-	}
-	key := strconv.FormatInt(int64(r), 16) + "|" + strconv.FormatFloat(float64(size), 'f', 1, 32) +
-		"|" + strconv.Itoa(weight) + "|" + strconv.FormatBool(style.Italic)
-	if f, ok := e.byRune[key]; ok {
-		return f
-	}
-	tf := e.reachTypeface(r)
-	f := e.font(style)
-	if tf != 0 && ohHasGlyph(tf, size, r) {
-		f = &Font{Size: size, native: tf, Ascent: f.Ascent, Descent: f.Descent, LineGap: f.LineGap}
-	}
-	e.byRune[key] = f
 	return f
 }
 
@@ -249,13 +225,14 @@ func (e *ohEngine) shape(text []rune, style Style, spans []Span, width float32, 
 			unmapped = gids[i] == 0
 		}
 		if unmapped {
-			// The styled font cannot map these runes: the system's own
-			// fallback, a character at a time, can.
+			// Keep the primary font for mapped glyphs. A missing CJK
+			// glyph must not change the advances of adjacent ASCII.
 			for k, r := range text[s.start:s.end] {
-				fb := e.fontForRune(r, s.style)
-				if fb == nil {
-					continue
+				mapped := n == s.end-s.start && gids[k] != 0
+				if n != s.end-s.start {
+					mapped = ohHasGlyph(f.native, f.Size, r)
 				}
+				fb := e.byRune.resolve(f, r, mapped, e.reachTypeface)
 				one, _ := utf8Text([]rune{r})
 				if len(one) == 0 {
 					continue
@@ -430,20 +407,6 @@ func (e *ohEngine) systemFamilies() func() []FontFamily {
 		}
 		return out
 	}
-}
-
-// ohFamily maps a style's family list to the family to match: the first
-// family that is not one of the generic names.
-func ohFamily(list string) string {
-	for _, f := range familyList(list) {
-		if generic(f) == "monospace" {
-			return "Noto Sans Mono"
-		}
-		if generic(f) == "" {
-			return f
-		}
-	}
-	return ""
 }
 
 // goString returns the NUL-terminated string at p.
