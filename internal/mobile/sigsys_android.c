@@ -1,3 +1,5 @@
+//go:build !openharmony
+
 // The pidfd system calls, which Android's seccomp filter forbids before
 // Android 12, answer ENOSYS here instead of killing the app.
 //

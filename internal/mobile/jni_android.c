@@ -1,3 +1,5 @@
+//go:build !openharmony
+
 // The JNI side of the Android host: dev.mygo.MyGoNative's native methods
 // call into Go, and Go's calls reach dev.mygo.Host on the UI thread. Go
 // wakes the UI thread through a pipe its looper watches, so that the

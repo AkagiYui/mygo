@@ -1,3 +1,5 @@
+//go:build !openharmony
+
 package mygo
 
 import "github.com/egoist/mygo/internal/mobile"

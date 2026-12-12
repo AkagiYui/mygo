@@ -111,7 +111,7 @@ func (s *surface) back() bool {
 
 // Native is the CAMetalLayer of iOS, the ANativeWindow of Android.
 func (s *surface) Native() platform.SurfaceNative {
-	if mapsSchemes { // Android
+	if runtime.GOOS == "android" { // ANativeWindow or OHNativeWindow
 		return platform.SurfaceNative{Window: s.handle}
 	}
 	return platform.SurfaceNative{Layer: s.handle}
