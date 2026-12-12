@@ -153,6 +153,11 @@ func (e *ohEngine) ohTypeface(family string, weight int, italic bool) uintptr {
 		slant = ohFontStyleItalic
 	}
 	style := ohFontStyle{Weight: int32(weight), Width: ohFontWidthNormal, Slant: slant}
+	if family == "monospace" {
+		if face, ok := e.monoFaces[style]; ok {
+			return face
+		}
+	}
 	var name *byte
 	var keep []byte
 	if family != "" {
@@ -163,7 +168,42 @@ func (e *ohEngine) ohTypeface(family string, weight int, italic bool) uintptr {
 	if tf == 0 {
 		tf = ohFontMgrMatchFamilyStyle(e.mgr, nil, style)
 	}
+	if family == "monospace" {
+		tf = ohResolveMono(tf, ohFixedPitch, ohLoadFace, ohTypefaceDestroy)
+		e.monoFaces[style] = tf
+	}
 	return tf
+}
+
+func ohLoadFace(path string) uintptr {
+	name := append([]byte(path), 0)
+	return ohTypefaceFromFile(&name[0], 0)
+}
+
+// Measure at a large size so integer advances cannot hide differences
+// between narrow and wide characters. The terminal uses the widest ASCII
+// advance for every column, so check its entire printable range.
+func ohFixedPitch(tf uintptr) bool {
+	font := ohFontCreate()
+	if font == 0 {
+		return false
+	}
+	defer ohFontDestroy(font)
+	ohFontSetTextSize(font, 100)
+	ohFontSetTypeface(font, tf)
+	var sample [95]byte
+	for i := range sample {
+		sample[i] = byte(' ' + i)
+	}
+	var glyphs [len(sample)]uint16
+	var widths [len(sample)]float32
+	n := ohFontTextToGlyphs(font, unsafe.Pointer(&sample[0]), uint32(len(sample)),
+		ohTextEncodingUTF8, &glyphs[0], int32(len(glyphs)))
+	if n != uint32(len(sample)) {
+		return false
+	}
+	ohFontGetWidths(font, &glyphs[0], int32(n), &widths[0])
+	return ohEqualAdvances(glyphs[:], widths[:])
 }
 
 // ohGlyph rasterizes glyph id of font (an OH_Drawing_Font at the
