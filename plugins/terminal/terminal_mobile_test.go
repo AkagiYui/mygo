@@ -8,9 +8,9 @@ import (
 
 type stubConn struct{}
 
-func (stubConn) Read([]byte) (int, error)  { return 0, io.EOF }
+func (stubConn) Read([]byte) (int, error)    { return 0, io.EOF }
 func (stubConn) Write(p []byte) (int, error) { return len(p), nil }
-func (stubConn) Close() error              { return nil }
+func (stubConn) Close() error                { return nil }
 
 func TestValidatePlatformOptionsMobileConn(t *testing.T) {
 	for _, goos := range []string{"android", "ios"} {
