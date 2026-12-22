@@ -897,8 +897,7 @@ func buildAndroid(c *Config, opts buildOptions, arch string) ([]string, error) {
 					}
 				}
 				if _, err := c.natives("android", goarch); err != nil {
-					var miss *missingNativeError
-					if errors.As(err, &miss) {
+					if miss, ok := errors.AsType[*missingNativeError](err); ok {
 						warnf("%s", androidSkipABIWarning(abi, miss))
 						lastSkipErr = err
 						continue
