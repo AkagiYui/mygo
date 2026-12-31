@@ -122,6 +122,9 @@ func (w *Window) Attach(native uintptr) error {
 	return nil
 }
 
+// Preserved reports whether the surface keeps its buffer across a swap.
+func (w *Window) Preserved() bool { return false }
+
 // Detach lets go of the surface, keeping the context and what was made
 // in it: the ANativeWindow is about to go. No context is current after.
 func (w *Window) Detach() {
