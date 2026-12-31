@@ -1735,7 +1735,7 @@ export class Host extends HostStubs {
     this.send(Event.surfaceChanged(id, handle, size[0], size[1], s, 60));
     this.send(Event.resized(id, size[0] / s, size[1] / s, s,
       this.insetTop / s, this.insetLeft / s, this.insetBottom / s, this.insetRight / s,
-      this.keyboard / s));
+      this.keyboard / s, [], [], ''));
   }
 
   // sizeChanged is the page telling what the system covers, in pixels.
@@ -1768,7 +1768,7 @@ export class Host extends HostStubs {
     if (id !== 0) {
       // Seconds, as Go measures a tap's double and a finger's speed.
       const now = Date.now() / 1000;
-      this.send(Event.touch(id, pointer, phase, kind, x, y, 1, 0, now));
+      this.send(Event.touch(id, pointer, phase, kind, x, y, 1, 0, now, 0, 0, 0, 0));
     }
   }
 
@@ -1787,7 +1787,7 @@ export class Host extends HostStubs {
       // Not precise: a wheel's notches glide, which ui gives them as a
       // browser does — a little physics of its own — while a trackpad's
       // small moves follow the fingers as they come.
-      this.send(Event.scroll(id, x, y, dx, dy, false, 'changed'));
+      this.send(Event.scroll(id, x, y, dx, dy, false, 'changed', 0));
     }
   }
 
@@ -1830,9 +1830,10 @@ export class Host extends HostStubs {
     if (this.wantedWindows.size > 0) {
       const ids = Array.from(this.wantedWindows);
       this.wantedWindows.clear();
+      const now = Date.now() / 1000;
       for (const id of ids) {
         if (id !== 0) {
-          this.send(Event.frame(id));
+          this.send(Event.frame(id, now));
         }
       }
     }
