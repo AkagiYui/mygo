@@ -287,6 +287,13 @@ export class ThemeReply {
   reduceTransparency: boolean = false
   increaseContrast: boolean = false
   textScale: number = 0
+  touchSlop: number = 0
+  pagingTouchSlop: number = 0
+  longPressTimeout: number = 0
+  minimumFling: number = 0
+  maximumFling: number = 0
+  touchscreen: boolean = false
+  mouse: boolean = false
   constructor() {}
   encode(w: WireWriter): void {
     w.bool(this.dark)
@@ -295,6 +302,13 @@ export class ThemeReply {
     w.bool(this.reduceTransparency)
     w.bool(this.increaseContrast)
     w.float(this.textScale)
+    w.float(this.touchSlop)
+    w.float(this.pagingTouchSlop)
+    w.int(this.longPressTimeout)
+    w.float(this.minimumFling)
+    w.float(this.maximumFling)
+    w.bool(this.touchscreen)
+    w.bool(this.mouse)
   }
 }
 
@@ -352,6 +366,7 @@ export class CreateWindowCall {
   parent: number = 0
   viewType: string = ''
   viewArgs: string = ''
+  store: number = 0
   constructor() {}
   static decode(r: WireReader): CreateWindowCall {
     const c = new CreateWindowCall()
@@ -374,6 +389,7 @@ export class CreateWindowCall {
     c.parent = r.int()
     c.viewType = r.string()
     c.viewArgs = r.string()
+    c.store = r.int()
     return c
   }
 }
@@ -583,6 +599,7 @@ export class SetStackCall {
   titles: string[] = []
   keys: string[] = []
   hideTabs: boolean[] = []
+  preventPop: boolean[] = []
   constructor() {}
   static decode(r: WireReader): SetStackCall {
     const c = new SetStackCall()
@@ -590,6 +607,7 @@ export class SetStackCall {
     c.titles = r.strings()
     c.keys = r.strings()
     c.hideTabs = r.bools()
+    c.preventPop = r.bools()
     return c
   }
 }
@@ -849,6 +867,7 @@ export class OpenFilesCall {
   multiple: boolean = false
   directories: boolean = false
   extensions: string[] = []
+  mimeTypes: string[] = []
   constructor() {}
   static decode(r: WireReader): OpenFilesCall {
     const c = new OpenFilesCall()
@@ -856,6 +875,7 @@ export class OpenFilesCall {
     c.multiple = r.bool()
     c.directories = r.bool()
     c.extensions = r.strings()
+    c.mimeTypes = r.strings()
     return c
   }
 }
@@ -911,11 +931,15 @@ export class OpenURLReply {
 export class SecretGetCall {
   service: string = ''
   account: string = ''
+  req: number = 0
+  prompt: string = ''
   constructor() {}
   static decode(r: WireReader): SecretGetCall {
     const c = new SecretGetCall()
     c.service = r.string()
     c.account = r.string()
+    c.req = r.int()
+    c.prompt = r.string()
     return c
   }
 }
@@ -924,11 +948,15 @@ export class SecretGetReply {
   value: Uint8Array = new Uint8Array(0)
   found: boolean = false
   error: string = ''
+  code: number = 0
+  pending: boolean = false
   constructor() {}
   encode(w: WireWriter): void {
     w.bytes(this.value)
     w.bool(this.found)
     w.string(this.error)
+    w.int(this.code)
+    w.bool(this.pending)
   }
 }
 
@@ -936,21 +964,31 @@ export class SecretSetCall {
   service: string = ''
   account: string = ''
   value: Uint8Array = new Uint8Array(0)
+  thisDeviceOnly: boolean = false
+  presence: number = 0
+  req: number = 0
   constructor() {}
   static decode(r: WireReader): SecretSetCall {
     const c = new SecretSetCall()
     c.service = r.string()
     c.account = r.string()
     c.value = r.bytes()
+    c.thisDeviceOnly = r.bool()
+    c.presence = r.int()
+    c.req = r.int()
     return c
   }
 }
 
 export class SecretSetReply {
   error: string = ''
+  code: number = 0
+  pending: boolean = false
   constructor() {}
   encode(w: WireWriter): void {
     w.string(this.error)
+    w.int(this.code)
+    w.bool(this.pending)
   }
 }
 
@@ -983,6 +1021,10 @@ export class NotifyCall {
   group: string = ''
   silent: boolean = false
   level: number = 0
+  actionIDs: string[] = []
+  actionTitles: string[] = []
+  actionForeground: boolean[] = []
+  actionDestructive: boolean[] = []
   constructor() {}
   static decode(r: WireReader): NotifyCall {
     const c = new NotifyCall()
@@ -994,6 +1036,10 @@ export class NotifyCall {
     c.group = r.string()
     c.silent = r.bool()
     c.level = r.int()
+    c.actionIDs = r.strings()
+    c.actionTitles = r.strings()
+    c.actionForeground = r.bools()
+    c.actionDestructive = r.bools()
     return c
   }
 }
@@ -1004,6 +1050,16 @@ export class RemoveNotificationCall {
   static decode(r: WireReader): RemoveNotificationCall {
     const c = new RemoveNotificationCall()
     c.notificationID = r.string()
+    return c
+  }
+}
+
+export class NotificationActionDoneCall {
+  req: number = 0
+  constructor() {}
+  static decode(r: WireReader): NotificationActionDoneCall {
+    const c = new NotificationActionDoneCall()
+    c.req = r.int()
     return c
   }
 }
@@ -1309,21 +1365,25 @@ export class SetCursorCall {
 export class AccessibilityChangedCall {
   id: number = 0
   focus: number = 0
+  layout: boolean = false
   constructor() {}
   static decode(r: WireReader): AccessibilityChangedCall {
     const c = new AccessibilityChangedCall()
     c.id = r.int()
     c.focus = r.int()
+    c.layout = r.bool()
     return c
   }
 }
 
 export class AnnounceCall {
   text: string = ''
+  interrupt: boolean = false
   constructor() {}
   static decode(r: WireReader): AnnounceCall {
     const c = new AnnounceCall()
     c.text = r.string()
+    c.interrupt = r.bool()
     return c
   }
 }
@@ -1410,6 +1470,7 @@ export class TextMetricsReply {
   ascent: number = 0
   descent: number = 0
   xHeight: number = 0
+  capHeight: number = 0
   underlinePosition: number = 0
   underlineThickness: number = 0
   strikePosition: number = 0
@@ -1418,6 +1479,7 @@ export class TextMetricsReply {
     w.float(this.ascent)
     w.float(this.descent)
     w.float(this.xHeight)
+    w.float(this.capHeight)
     w.float(this.underlinePosition)
     w.float(this.underlineThickness)
     w.float(this.strikePosition)
@@ -1672,13 +1734,203 @@ export class SetTitleScrollCall {
   }
 }
 
+export class PictureInPictureCall {
+  id: number = 0
+  player: number = 0
+  x: number = 0
+  y: number = 0
+  width: number = 0
+  height: number = 0
+  auto: boolean = false
+  constructor() {}
+  static decode(r: WireReader): PictureInPictureCall {
+    const c = new PictureInPictureCall()
+    c.id = r.int()
+    c.player = r.int()
+    c.x = r.float()
+    c.y = r.float()
+    c.width = r.float()
+    c.height = r.float()
+    c.auto = r.bool()
+    return c
+  }
+}
+
+export class ReleasePictureInPictureCall {
+  player: number = 0
+  constructor() {}
+  static decode(r: WireReader): ReleasePictureInPictureCall {
+    const c = new ReleasePictureInPictureCall()
+    c.player = r.int()
+    return c
+  }
+}
+
+export class ReleasePictureInPictureReply {
+  constructor() {}
+  encode(w: WireWriter): void {
+  }
+}
+
+export class TogglePictureInPictureCall {
+  player: number = 0
+  constructor() {}
+  static decode(r: WireReader): TogglePictureInPictureCall {
+    const c = new TogglePictureInPictureCall()
+    c.player = r.int()
+    return c
+  }
+}
+
+export class PictureInPictureRestoredCall {
+  player: number = 0
+  constructor() {}
+  static decode(r: WireReader): PictureInPictureRestoredCall {
+    const c = new PictureInPictureRestoredCall()
+    c.player = r.int()
+    return c
+  }
+}
+
+export class SetAppBadgeCall {
+  count: number = 0
+  constructor() {}
+  static decode(r: WireReader): SetAppBadgeCall {
+    const c = new SetAppBadgeCall()
+    c.count = r.int()
+    return c
+  }
+}
+
+export class NewDataStoreCall {
+  id: string = ''
+  ephemeral: boolean = false
+  constructor() {}
+  static decode(r: WireReader): NewDataStoreCall {
+    const c = new NewDataStoreCall()
+    c.id = r.string()
+    c.ephemeral = r.bool()
+    return c
+  }
+}
+
+export class NewDataStoreReply {
+  store: number = 0
+  error: string = ''
+  constructor() {}
+  encode(w: WireWriter): void {
+    w.int(this.store)
+    w.string(this.error)
+  }
+}
+
+export class CloseDataStoreCall {
+  store: number = 0
+  constructor() {}
+  static decode(r: WireReader): CloseDataStoreCall {
+    const c = new CloseDataStoreCall()
+    c.store = r.int()
+    return c
+  }
+}
+
+export class ListCookiesCall {
+  req: number = 0
+  store: number = 0
+  url: string = ''
+  constructor() {}
+  static decode(r: WireReader): ListCookiesCall {
+    const c = new ListCookiesCall()
+    c.req = r.int()
+    c.store = r.int()
+    c.url = r.string()
+    return c
+  }
+}
+
+export class SetCookieCall {
+  req: number = 0
+  store: number = 0
+  url: string = ''
+  name: string = ''
+  value: string = ''
+  attributes: string = ''
+  domain: string = ''
+  path: string = ''
+  secure: boolean = false
+  httpOnly: boolean = false
+  sameSite: string = ''
+  constructor() {}
+  static decode(r: WireReader): SetCookieCall {
+    const c = new SetCookieCall()
+    c.req = r.int()
+    c.store = r.int()
+    c.url = r.string()
+    c.name = r.string()
+    c.value = r.string()
+    c.attributes = r.string()
+    c.domain = r.string()
+    c.path = r.string()
+    c.secure = r.bool()
+    c.httpOnly = r.bool()
+    c.sameSite = r.string()
+    return c
+  }
+}
+
+export class DeleteCookieCall {
+  req: number = 0
+  store: number = 0
+  url: string = ''
+  name: string = ''
+  domain: string = ''
+  path: string = ''
+  attributes: string = ''
+  constructor() {}
+  static decode(r: WireReader): DeleteCookieCall {
+    const c = new DeleteCookieCall()
+    c.req = r.int()
+    c.store = r.int()
+    c.url = r.string()
+    c.name = r.string()
+    c.domain = r.string()
+    c.path = r.string()
+    c.attributes = r.string()
+    return c
+  }
+}
+
+export class ClearSiteDataCall {
+  req: number = 0
+  store: number = 0
+  types: number = 0
+  constructor() {}
+  static decode(r: WireReader): ClearSiteDataCall {
+    const c = new ClearSiteDataCall()
+    c.req = r.int()
+    c.store = r.int()
+    c.types = r.int()
+    return c
+  }
+}
+
+export class ClipboardHoldsReply {
+  text: boolean = false
+  image: boolean = false
+  constructor() {}
+  encode(w: WireWriter): void {
+    w.bool(this.text)
+    w.bool(this.image)
+  }
+}
+
 /** The calls Go makes of the host, on the UI thread. */
 export interface HostCalls {
   /** the app's bundle and the system's settings, asked once at start */
   appInfo(): AppInfoReply
   /** the name of the system's time zone; any thread */
   timeZone(): TimeZoneReply
-  /** the appearance and the accessibility preferences */
+  /** the appearance, the accessibility preferences, and the thresholds of touch gestures where the system has its own (Android's ViewConfiguration), in DIPs, DIPs a second and milliseconds, 0 for MyGo's; and what points: Touchscreen, and Mouse, a mouse, a touchpad or a pen */
   theme(): ThemeReply
   /** the appearance the app asks for: "light", "dark" or "system" */
   setAppearance(c: SetAppearanceCall): void
@@ -1686,7 +1938,7 @@ export interface HostCalls {
   screen(): ScreenReply
   /** a line the app wrote to its standard output or error */
   log(c: LogCall): void
-  /** the screen's content: a web view, or a surface for native UI */
+  /** the screen's content: a web view, in the data store Store (NewDataStore; 0 for the default one), or a surface for native UI */
   createWindow(c: CreateWindowCall): CreateWindowReply
   /** the window's content presented its first frame */
   firstFrame(c: FirstFrameCall): void
@@ -1709,7 +1961,7 @@ export interface HostCalls {
   /** shows Child over Parent in Parent's stack, under a bar with its Title and a back button */
   pushWindow(c: PushWindowCall): void
   popWindow(c: PopWindowCall): void
-  /** a router's pages as the window's stack of screens, its first page and those deeper (Titles, told apart by Keys): the screens of the keys the stack shows stay, the others are pushed, popped or replaced; none take the stack away. HideTabs tells, per screen, that the bar of tabs hides while it shows. Answered once the screen going out of sight holds what the surface shows, as the surface is about to show the page coming */
+  /** a router's pages as the window's stack of screens, its first page and those deeper (Titles, told apart by Keys): the screens of the keys the stack shows stay, the others are pushed, popped or replaced; none take the stack away. HideTabs tells, per screen, that the bar of tabs hides while it shows. PreventPop makes the back button report StackPopAttempt and disables swipe-back on iOS. Answered once the screen going out of sight holds what the surface shows, as the surface is about to show the page coming */
   setStack(c: SetStackCall): SetStackReply
   /** the surface shows the page of the stack's last screen, after SetStack or StackPopped */
   stackShown(c: StackShownCall): void
@@ -1743,13 +1995,17 @@ export interface HostCalls {
   setClipboardText(c: SetClipboardTextCall): void
   /** opens a URL in the app the system has for it */
   openURL(c: OpenURLCall): OpenURLReply
+  /** the secret, or Pending when reading it asks the user (Prompt the reason): SecretResult answers Req then; Code: 1 canceled, 2 invalidated, 3 unsupported */
   secretGet(c: SecretGetCall): SecretGetReply
+  /** Presence: 0 none, 1 the user (biometry or passcode), 2 biometry as enrolled; Code as SecretGet's; Pending when the host stores it off its UI thread: SecretResult answers Req then */
   secretSet(c: SecretSetCall): SecretSetReply
   secretDelete(c: SecretDeleteCall): SecretDeleteReply
   /** a local notification; NotifyDone answers once the system has it */
   notify(c: NotifyCall): void
   removeNotification(c: RemoveNotificationCall): void
   removeAllNotifications(): void
+  /** Go's listeners for NotificationAction Req ran; the host may finish the system's completion handler or broadcast */
+  notificationActionDone(c: NotificationActionDoneCall): void
   /** keeps the screen on while the app shows */
   keepAwake(c: KeepAwakeCall): void
   /** keeps the app running a while in the background, for work the user started (Power.KeepRunning): iOS's background task, Android's short foreground service with Reason in its notification; On is false once the last hold is released */
@@ -1787,8 +2043,9 @@ export interface HostCalls {
   setTextInput(c: SetTextInputCall): void
   /** the pointer's shape, for a mouse or a trackpad */
   setCursor(c: SetCursorCall): void
-  /** the tree of accessible elements changed; Focus names the one with the focus */
+  /** the tree of accessible elements changed; Focus names the one with the focus, and Layout is whether elements came, went or moved, or the focus did, rather than only what they say */
   accessibilityChanged(c: AccessibilityChangedCall): void
+  /** a text for the screen reader to read out: after what it is reading, or at once with Interrupt, as an alert's */
   announce(c: AnnounceCall): void
   /** the system's edit menu at a point, with the actions given (cut, copy, paste, selectAll); TextCommand answers */
   showMenu(c: ShowMenuCall): void
@@ -1799,7 +2056,7 @@ export interface HostCalls {
   /** the system's magnifier of what is at a point */
   showMagnifier(c: ShowMagnifierCall): void
   hideMagnifier(c: HideMagnifierCall): void
-  /** the metrics of a font (Android's Paint): ascent and descent, x-height, underline and strikethrough */
+  /** the metrics of a font (Android's Paint): ascent and descent, x-height and cap height, underline and strikethrough */
   textMetrics(c: TextMetricsCall): TextMetricsReply
   /** how wide each of Texts is in a font, kerned unless NoKern */
   measureText(c: MeasureTextCall): MeasureTextReply
@@ -1823,6 +2080,30 @@ export interface HostCalls {
   setSheetDetent(c: SetSheetDetentCall): void
   /** updates the host navigation bar's scroll offset for large title collapse */
   setTitleScroll(c: SetTitleScrollCall): void
+  /** readies picture in picture for Player, the AVPlayer of a video window ID shows at X, Y, Width, Height, auto-starting in the background when Auto */
+  pictureInPicture(c: PictureInPictureCall): void
+  /** stops and forgets Player's picture in picture; Go waits for it before it releases Player, which an earlier PictureInPicture still in the queue takes */
+  releasePictureInPicture(c: ReleasePictureInPictureCall): ReleasePictureInPictureReply
+  /** moves Player's video into or out of picture in picture */
+  togglePictureInPicture(c: TogglePictureInPictureCall): void
+  /** the app shows Player's video again: the system may finish restoring it */
+  pictureInPictureRestored(c: PictureInPictureRestoredCall): void
+  /** the count on the app's icon (iOS) or launcher (Android); zero clears it. Not shown unless the person allows badges */
+  setAppBadge(c: SetAppBadgeCall): void
+  /** a website data store of a session: kept on disk under ID, a UUID, unless Ephemeral; Store numbers it, Error says why there is none */
+  newDataStore(c: NewDataStoreCall): NewDataStoreReply
+  /** the end of the app's use of a store, which goes once no web view uses it */
+  closeDataStore(c: CloseDataStoreCall): void
+  /** the store's cookies as lines of a Set-Cookie header's form (name=value; domain=…; path=…; expires=…; secure; httponly; samesite=…): every cookie, or with URL those a request to it sends */
+  listCookies(c: ListCookiesCall): void
+  /** a cookie to set, Name=Value with the Attributes of a Set-Cookie header (Path, SameSite, and Domain, Expires, Secure and HttpOnly when set) as a response from URL would; the other fields are what the cookie must be, which a store checks where it parses the attributes itself */
+  setCookie(c: SetCookieCall): void
+  /** the cookie of Name, Domain and Path to delete, if any; a store that can only set cookies sets Name= with the Attributes, which expire it, as a response from URL */
+  deleteCookie(c: DeleteCookieCall): void
+  /** the data of Types (platform.SiteData) to delete from the store, whatever its age */
+  clearSiteData(c: ClearSiteDataCall): void
+  /** what the clipboard holds, without reading it: a read has iOS ask the user, and Android tell them */
+  clipboardHolds(): ClipboardHoldsReply
 }
 
 /** Runs a call on h and encodes its reply, null for a call not waited for. */
@@ -1993,125 +2274,164 @@ export function dispatchCall(h: HostCalls, buf: Uint8Array): Uint8Array | null {
       h.removeAllNotifications()
       return null
     case 55:
-      h.keepAwake(KeepAwakeCall.decode(r))
+      h.notificationActionDone(NotificationActionDoneCall.decode(r))
       return null
     case 56:
-      h.keepRunning(KeepRunningCall.decode(r))
+      h.keepAwake(KeepAwakeCall.decode(r))
       return null
     case 57:
+      h.keepRunning(KeepRunningCall.decode(r))
+      return null
+    case 58:
       h.networkStatus().encode(w)
       return w.done()
-    case 58:
+    case 59:
       h.watchNetwork()
       return null
-    case 59:
+    case 60:
       h.battery().encode(w)
       return w.done()
-    case 60:
+    case 61:
       h.setSystemBars(SetSystemBarsCall.decode(r))
       return null
-    case 61:
+    case 62:
       h.setOrientations(SetOrientationsCall.decode(r))
       return null
-    case 62:
+    case 63:
       h.share(ShareCall.decode(r))
       return null
-    case 63:
+    case 64:
       h.saveFile(SaveFileCall.decode(r))
       return null
-    case 64:
+    case 65:
       h.clipboardImage().encode(w)
       return w.done()
-    case 65:
+    case 66:
       h.setClipboardImage(SetClipboardImageCall.decode(r))
       return null
-    case 66:
+    case 67:
       h.popupMenu(PopupMenuCall.decode(r))
       return null
-    case 67:
+    case 68:
       h.setBarItems(SetBarItemsCall.decode(r))
       return null
-    case 68:
+    case 69:
       h.pluginCall(PluginCallCall.decode(r))
       return null
-    case 69:
+    case 70:
       h.audioOpen(AudioOpenCall.decode(r)).encode(w)
       return w.done()
-    case 70:
+    case 71:
       h.audioWrite(AudioWriteCall.decode(r)).encode(w)
       return w.done()
-    case 71:
+    case 72:
       h.audioClose().encode(w)
       return w.done()
-    case 72:
+    case 73:
       h.haptic(HapticCall.decode(r))
       return null
-    case 73:
+    case 74:
       h.requestFrame(RequestFrameCall.decode(r))
       return null
-    case 74:
+    case 75:
       h.setTextInput(SetTextInputCall.decode(r))
       return null
-    case 75:
+    case 76:
       h.setCursor(SetCursorCall.decode(r))
       return null
-    case 76:
+    case 77:
       h.accessibilityChanged(AccessibilityChangedCall.decode(r))
       return null
-    case 77:
+    case 78:
       h.announce(AnnounceCall.decode(r))
       return null
-    case 78:
+    case 79:
       h.showMenu(ShowMenuCall.decode(r))
       return null
-    case 79:
+    case 80:
       h.hideMenu(HideMenuCall.decode(r))
       return null
-    case 80:
+    case 81:
       h.setBackAvailable(SetBackAvailableCall.decode(r))
       return null
-    case 81:
+    case 82:
       h.showMagnifier(ShowMagnifierCall.decode(r))
       return null
-    case 82:
+    case 83:
       h.hideMagnifier(HideMagnifierCall.decode(r))
       return null
-    case 83:
+    case 84:
       h.textMetrics(TextMetricsCall.decode(r)).encode(w)
       return w.done()
-    case 84:
+    case 85:
       h.measureText(MeasureTextCall.decode(r)).encode(w)
       return w.done()
-    case 85:
+    case 86:
       h.textAdvances(TextAdvancesCall.decode(r)).encode(w)
       return w.done()
-    case 86:
+    case 87:
       h.measureTextRun(MeasureTextRunCall.decode(r)).encode(w)
       return w.done()
-    case 87:
+    case 88:
       h.drawText(DrawTextCall.decode(r)).encode(w)
       return w.done()
-    case 88:
+    case 89:
       h.registerFont(RegisterFontCall.decode(r)).encode(w)
       return w.done()
-    case 89:
+    case 90:
       h.setFrameRate(SetFrameRateCall.decode(r))
       return null
-    case 90:
+    case 91:
       h.setTabTitle(SetTabTitleCall.decode(r))
       return null
-    case 91:
+    case 92:
       h.presentSheet(PresentSheetCall.decode(r))
       return null
-    case 92:
+    case 93:
       h.dismissSheet(DismissSheetCall.decode(r))
       return null
-    case 93:
+    case 94:
       h.setSheetDetent(SetSheetDetentCall.decode(r))
       return null
-    case 94:
+    case 95:
       h.setTitleScroll(SetTitleScrollCall.decode(r))
       return null
+    case 96:
+      h.pictureInPicture(PictureInPictureCall.decode(r))
+      return null
+    case 97:
+      h.releasePictureInPicture(ReleasePictureInPictureCall.decode(r)).encode(w)
+      return w.done()
+    case 98:
+      h.togglePictureInPicture(TogglePictureInPictureCall.decode(r))
+      return null
+    case 99:
+      h.pictureInPictureRestored(PictureInPictureRestoredCall.decode(r))
+      return null
+    case 100:
+      h.setAppBadge(SetAppBadgeCall.decode(r))
+      return null
+    case 101:
+      h.newDataStore(NewDataStoreCall.decode(r)).encode(w)
+      return w.done()
+    case 102:
+      h.closeDataStore(CloseDataStoreCall.decode(r))
+      return null
+    case 103:
+      h.listCookies(ListCookiesCall.decode(r))
+      return null
+    case 104:
+      h.setCookie(SetCookieCall.decode(r))
+      return null
+    case 105:
+      h.deleteCookie(DeleteCookieCall.decode(r))
+      return null
+    case 106:
+      h.clearSiteData(ClearSiteDataCall.decode(r))
+      return null
+    case 107:
+      h.clipboardHolds().encode(w)
+      return w.done()
     default:
       return null
   }
@@ -2172,8 +2492,8 @@ export class Event {
     w.uvarint(9)
     return w.done()
   }
-  /** the window's size in DIPs, the scale, and the insets of what covers it: the system's bars, the cutout, the keyboard */
-  static resized(id: number, width: number, height: number, scale: number, safeTop: number, safeLeft: number, safeBottom: number, safeRight: number, keyboard: number): Uint8Array {
+  /** the window's size in DIPs, the scale, and the insets of what covers it: the system's bars, the cutout, the keyboard; the regions the system reserves, as x, y, width and height in DIPs each: where the screen divides in two (a foldable's fold) and what it occludes (a camera); and the edge the system stands its bars on in a column, "left" or "right", or "" */
+  static resized(id: number, width: number, height: number, scale: number, safeTop: number, safeLeft: number, safeBottom: number, safeRight: number, keyboard: number, divisions: number[], occlusions: number[], verticalBar: string): Uint8Array {
     const w = new WireWriter()
     w.uvarint(10)
     w.int(id)
@@ -2185,6 +2505,9 @@ export class Event {
     w.float(safeBottom)
     w.float(safeRight)
     w.float(keyboard)
+    w.floats(divisions)
+    w.floats(occlusions)
+    w.string(verticalBar)
     return w.done()
   }
   /** the system's gesture of going back, as it goes: Phase is "started", "progress" or "cancelled" */
@@ -2441,23 +2764,44 @@ export class Event {
     w.string(error)
     return w.done()
   }
-  static notificationClicked(notificationID: string): Uint8Array {
+  /** the answer to a SecretGet or SecretSet that was Pending, on any thread */
+  static secretResult(req: number, value: Uint8Array, found: boolean, error: string, code: number): Uint8Array {
     const w = new WireWriter()
     w.uvarint(43)
+    w.int(req)
+    w.bytes(value)
+    w.bool(found)
+    w.string(error)
+    w.int(code)
+    return w.done()
+  }
+  static notificationClicked(notificationID: string): Uint8Array {
+    const w = new WireWriter()
+    w.uvarint(44)
     w.string(notificationID)
     return w.done()
   }
-  /** the display refreshes: draw a frame if one was asked for */
-  static frame(id: number): Uint8Array {
+  /** the user tapped the action Action of a notification, which the host removed; nonzero Req asks Go to answer with NotificationActionDone once the listeners ran */
+  static notificationAction(req: number, notificationID: string, action: string): Uint8Array {
     const w = new WireWriter()
-    w.uvarint(44)
+    w.uvarint(45)
+    w.int(req)
+    w.string(notificationID)
+    w.string(action)
+    return w.done()
+  }
+  /** the display refreshes: draw a frame if one was asked for; Time is the target presentation timestamp in seconds of the host's monotonic clock, or 0 */
+  static frame(id: number, time: number): Uint8Array {
+    const w = new WireWriter()
+    w.uvarint(46)
     w.int(id)
+    w.float(time)
     return w.done()
   }
   /** the native surface to draw on (a CAMetalLayer, an ANativeWindow), 0 when gone */
   static surfaceChanged(id: number, handle: number, width: number, height: number, scale: number, refresh: number): Uint8Array {
     const w = new WireWriter()
-    w.uvarint(45)
+    w.uvarint(47)
     w.int(id)
     w.int(handle)
     w.float(width)
@@ -2469,14 +2813,14 @@ export class Event {
   /** the native surface goes: the host waits for Go to let go of it */
   static surfaceDestroyed(id: number): Uint8Array {
     const w = new WireWriter()
-    w.uvarint(46)
+    w.uvarint(48)
     w.int(id)
     return w.done()
   }
-  /** a finger, a pen or a mouse: Phase is "down", "move", "up" or "cancel", Kind "touch", "pen" or "mouse" */
-  static touch(id: number, pointer: number, phase: string, kind: string, x: number, y: number, pressure: number, buttons: number, time: number): Uint8Array {
+  /** a finger, a pen or a mouse: Phase is "down", "move", "up" or "cancel", Kind "touch", "pen" or "mouse"; Buttons has bits for the primary, the secondary and the middle one, Time is seconds of the host's monotonic clock, pen angles are degrees, and Mods is the modifier keys held */
+  static touch(id: number, pointer: number, phase: string, kind: string, x: number, y: number, pressure: number, buttons: number, time: number, tiltX: number, tiltY: number, twist: number, mods: number): Uint8Array {
     const w = new WireWriter()
-    w.uvarint(47)
+    w.uvarint(49)
     w.int(id)
     w.int(pointer)
     w.string(phase)
@@ -2486,12 +2830,16 @@ export class Event {
     w.float(pressure)
     w.int(buttons)
     w.float(time)
+    w.int(tiltX)
+    w.int(tiltY)
+    w.int(twist)
+    w.int(mods)
     return w.done()
   }
-  /** a mouse's or a trackpad's scrolling, in DIPs */
-  static scroll(id: number, x: number, y: number, dx: number, dy: number, precise: boolean, phase: string): Uint8Array {
+  /** a mouse's or a trackpad's scrolling, in DIPs, with the modifier keys held */
+  static scroll(id: number, x: number, y: number, dx: number, dy: number, precise: boolean, phase: string, mods: number): Uint8Array {
     const w = new WireWriter()
-    w.uvarint(48)
+    w.uvarint(50)
     w.int(id)
     w.float(x)
     w.float(y)
@@ -2499,24 +2847,26 @@ export class Event {
     w.float(dy)
     w.bool(precise)
     w.string(phase)
+    w.int(mods)
     return w.done()
   }
-  /** a hardware keyboard's key: Down, its name (as ui names keys) and the text it types */
-  static key(id: number, down: boolean, key: string, text: string, mods: number, repeated: boolean): Uint8Array {
+  /** a hardware keyboard's key: Down, its name (as ui names keys), the text it types, and Code, its place on the keyboard: a USB HID usage on iOS, Linux's evdev code on Android, 0 for none */
+  static key(id: number, down: boolean, key: string, text: string, mods: number, repeated: boolean, code: number): Uint8Array {
     const w = new WireWriter()
-    w.uvarint(49)
+    w.uvarint(51)
     w.int(id)
     w.bool(down)
     w.string(key)
     w.string(text)
     w.int(mods)
     w.bool(repeated)
+    w.int(code)
     return w.done()
   }
   /** the keyboard put Text in Start to End of the document, or with no range in place of the marked text or the selection; answers TextStateReply */
   static textReplace(id: number, hasRange: boolean, start: number, end: number, text: string): Uint8Array {
     const w = new WireWriter()
-    w.uvarint(50)
+    w.uvarint(52)
     w.int(id)
     w.bool(hasRange)
     w.int(start)
@@ -2527,7 +2877,7 @@ export class Event {
   /** the input method composes Text over Start to End, or with no range over the marked text or the selection; SelStart and SelEnd are in Text; answers TextStateReply */
   static textMark(id: number, hasRange: boolean, start: number, end: number, text: string, selStart: number, selEnd: number): Uint8Array {
     const w = new WireWriter()
-    w.uvarint(51)
+    w.uvarint(53)
     w.int(id)
     w.bool(hasRange)
     w.int(start)
@@ -2540,14 +2890,14 @@ export class Event {
   /** the marked text stays as text; answers TextStateReply */
   static textUnmark(id: number): Uint8Array {
     const w = new WireWriter()
-    w.uvarint(52)
+    w.uvarint(54)
     w.int(id)
     return w.done()
   }
   /** the keyboard deleted Before units before the selection and After after it; answers TextStateReply */
   static textDelete(id: number, before: number, after: number): Uint8Array {
     const w = new WireWriter()
-    w.uvarint(53)
+    w.uvarint(55)
     w.int(id)
     w.int(before)
     w.int(after)
@@ -2556,7 +2906,7 @@ export class Event {
   /** the keyboard moved the selection; answers TextStateReply */
   static textSelect(id: number, start: number, end: number): Uint8Array {
     const w = new WireWriter()
-    w.uvarint(54)
+    w.uvarint(56)
     w.int(id)
     w.int(start)
     w.int(end)
@@ -2565,7 +2915,7 @@ export class Event {
   /** an editing action of the keyboard or the edit menu: "newline", "tab", "deleteBackward", "deleteForward", "cut", "copy", "paste", "selectAll", "left", …; answers TextStateReply */
   static textCommand(id: number, command: string): Uint8Array {
     const w = new WireWriter()
-    w.uvarint(55)
+    w.uvarint(57)
     w.int(id)
     w.string(command)
     return w.done()
@@ -2573,14 +2923,14 @@ export class Event {
   /** the text around the selection, and the selection */
   static textState(id: number): Uint8Array {
     const w = new WireWriter()
-    w.uvarint(56)
+    w.uvarint(58)
     w.int(id)
     return w.done()
   }
   /** a part of the document outside the text the host has */
   static textRange(id: number, start: number, end: number): Uint8Array {
     const w = new WireWriter()
-    w.uvarint(57)
+    w.uvarint(59)
     w.int(id)
     w.int(start)
     w.int(end)
@@ -2589,7 +2939,7 @@ export class Event {
   /** where the range is on screen: its first line's rectangle */
   static textBounds(id: number, start: number, end: number): Uint8Array {
     const w = new WireWriter()
-    w.uvarint(58)
+    w.uvarint(60)
     w.int(id)
     w.int(start)
     w.int(end)
@@ -2598,7 +2948,7 @@ export class Event {
   /** the offset nearest a point of the window */
   static textIndexAt(id: number, x: number, y: number): Uint8Array {
     const w = new WireWriter()
-    w.uvarint(59)
+    w.uvarint(61)
     w.int(id)
     w.float(x)
     w.float(y)
@@ -2607,21 +2957,21 @@ export class Event {
   /** the keyboard went away */
   static textInputEnded(id: number): Uint8Array {
     const w = new WireWriter()
-    w.uvarint(60)
+    w.uvarint(62)
     w.int(id)
     return w.done()
   }
   /** the accessible elements, encoded as Nodes: for each, its ID, parent, role, label, value, hint, frame and actions */
   static accessibilityTree(id: number): Uint8Array {
     const w = new WireWriter()
-    w.uvarint(61)
+    w.uvarint(63)
     w.int(id)
     return w.done()
   }
-  /** an assistive technology's action on an element: "press", "increment", "decrement", "focus", "scrollForward", … */
+  /** an assistive technology's action on an element: "press", "increment", "decrement", "focus", "scrollIntoView", "scrollDown", … */
   static accessibilityAction(id: number, node: number, action: string): Uint8Array {
     const w = new WireWriter()
-    w.uvarint(62)
+    w.uvarint(64)
     w.int(id)
     w.int(node)
     w.string(action)
@@ -2630,14 +2980,14 @@ export class Event {
   /** the sheet left the screen: dragged away, tapped outside, back, or DismissSheet */
   static sheetDismissed(id: number): Uint8Array {
     const w = new WireWriter()
-    w.uvarint(63)
+    w.uvarint(65)
     w.int(id)
     return w.done()
   }
   /** the user moved a sheet to Detents[Index] */
   static sheetDetent(id: number, index: number): Uint8Array {
     const w = new WireWriter()
-    w.uvarint(64)
+    w.uvarint(66)
     w.int(id)
     w.int(index)
     return w.done()
@@ -2645,11 +2995,52 @@ export class Event {
   /** whether the content of window ID takes a vertical finger drag at (X, Y) in direction DY (> 0 down, < 0 up) */
   static scrollsAt(id: number, x: number, y: number, dy: number): Uint8Array {
     const w = new WireWriter()
-    w.uvarint(65)
+    w.uvarint(67)
     w.int(id)
     w.float(x)
     w.float(y)
     w.float(dy)
+    return w.done()
+  }
+  /** Player's video went into or out of picture in picture */
+  static pictureInPictureChanged(player: number, active: boolean): Uint8Array {
+    const w = new WireWriter()
+    w.uvarint(68)
+    w.int(player)
+    w.bool(active)
+    return w.done()
+  }
+  /** the user asked for Player's video back from picture in picture; the host completes it on PictureInPictureRestored */
+  static pictureInPictureRestore(player: number): Uint8Array {
+    const w = new WireWriter()
+    w.uvarint(69)
+    w.int(player)
+    return w.done()
+  }
+  /** text or a link shared with the app on Android */
+  static openShare(text: string, url: string): Uint8Array {
+    const w = new WireWriter()
+    w.uvarint(70)
+    w.string(text)
+    w.string(url)
+    return w.done()
+  }
+  /** the user tapped the back button of the screen with Key and PreventPop on iOS */
+  static stackPopAttempt(id: number, key: string): Uint8Array {
+    const w = new WireWriter()
+    w.uvarint(71)
+    w.int(id)
+    w.string(key)
+    return w.done()
+  }
+  /** the answer to a call of a website data store: Cookies are ListCookies' lines; Unsupported tells the store cannot do what was asked */
+  static siteDataDone(req: number, cookies: string[], error: string, unsupported: boolean): Uint8Array {
+    const w = new WireWriter()
+    w.uvarint(72)
+    w.int(req)
+    w.strings(cookies)
+    w.string(error)
+    w.bool(unsupported)
     return w.done()
   }
 }

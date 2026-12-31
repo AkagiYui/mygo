@@ -2,7 +2,7 @@
 
 /* eslint-disable */
 
-import { HostCalls, AppInfoReply, TimeZoneReply, ThemeReply, SetAppearanceCall, ScreenReply, LogCall, CreateWindowCall, CreateWindowReply, FirstFrameCall, PlaceViewsCall, ShowWindowCall, HideWindowCall, CloseWindowCall, SetBackgroundCall, FocusCall, SetTitleCall, CreateTabsCall, AddTabCall, ShowTabsCall, SelectTabCall, SetTabBadgeCall, CloseTabsCall, PushWindowCall, PopWindowCall, SetStackCall, SetStackReply, StackShownCall, LoadURLCall, LoadHTMLCall, ReloadCall, StopLoadingCall, GoBackCall, GoForwardCall, EvalCall, CallAsyncCall, SetZoomCall, SetUserAgentCall, SetUserScriptsCall, CapturePageCall, UserAgentCall, UserAgentReply, SchemeRespondCall, SchemeDataCall, SchemeFinishCall, SchemeFailCall, MessageBoxCall, OpenFilesCall, ShareFileCall, ClipboardTextReply, SetClipboardTextCall, OpenURLCall, OpenURLReply, SecretGetCall, SecretGetReply, SecretSetCall, SecretSetReply, SecretDeleteCall, SecretDeleteReply, NotifyCall, RemoveNotificationCall, KeepAwakeCall, KeepRunningCall, NetworkStatusReply, BatteryReply, SetSystemBarsCall, SetOrientationsCall, ShareCall, SaveFileCall, ClipboardImageReply, SetClipboardImageCall, PopupMenuCall, SetBarItemsCall, PluginCallCall, AudioOpenCall, AudioOpenReply, AudioWriteCall, AudioWriteReply, AudioCloseReply, HapticCall, RequestFrameCall, SetTextInputCall, SetCursorCall, AccessibilityChangedCall, AnnounceCall, ShowMenuCall, HideMenuCall, SetBackAvailableCall, ShowMagnifierCall, HideMagnifierCall, TextMetricsCall, TextMetricsReply, MeasureTextCall, MeasureTextReply, TextAdvancesCall, TextAdvancesReply, MeasureTextRunCall, MeasureTextRunReply, DrawTextCall, DrawTextReply, RegisterFontCall, RegisterFontReply, SetFrameRateCall, SetTabTitleCall, PresentSheetCall, DismissSheetCall, SetSheetDetentCall, SetTitleScrollCall } from './Wire'
+import { HostCalls, AppInfoReply, TimeZoneReply, ThemeReply, SetAppearanceCall, ScreenReply, LogCall, CreateWindowCall, CreateWindowReply, FirstFrameCall, PlaceViewsCall, ShowWindowCall, HideWindowCall, CloseWindowCall, SetBackgroundCall, FocusCall, SetTitleCall, CreateTabsCall, AddTabCall, ShowTabsCall, SelectTabCall, SetTabBadgeCall, CloseTabsCall, PushWindowCall, PopWindowCall, SetStackCall, SetStackReply, StackShownCall, LoadURLCall, LoadHTMLCall, ReloadCall, StopLoadingCall, GoBackCall, GoForwardCall, EvalCall, CallAsyncCall, SetZoomCall, SetUserAgentCall, SetUserScriptsCall, CapturePageCall, UserAgentCall, UserAgentReply, SchemeRespondCall, SchemeDataCall, SchemeFinishCall, SchemeFailCall, MessageBoxCall, OpenFilesCall, ShareFileCall, ClipboardTextReply, SetClipboardTextCall, OpenURLCall, OpenURLReply, SecretGetCall, SecretGetReply, SecretSetCall, SecretSetReply, SecretDeleteCall, SecretDeleteReply, NotifyCall, RemoveNotificationCall, NotificationActionDoneCall, KeepAwakeCall, KeepRunningCall, NetworkStatusReply, BatteryReply, SetSystemBarsCall, SetOrientationsCall, ShareCall, SaveFileCall, ClipboardImageReply, SetClipboardImageCall, PopupMenuCall, SetBarItemsCall, PluginCallCall, AudioOpenCall, AudioOpenReply, AudioWriteCall, AudioWriteReply, AudioCloseReply, HapticCall, RequestFrameCall, SetTextInputCall, SetCursorCall, AccessibilityChangedCall, AnnounceCall, ShowMenuCall, HideMenuCall, SetBackAvailableCall, ShowMagnifierCall, HideMagnifierCall, TextMetricsCall, TextMetricsReply, MeasureTextCall, MeasureTextReply, TextAdvancesCall, TextAdvancesReply, MeasureTextRunCall, MeasureTextRunReply, DrawTextCall, DrawTextReply, RegisterFontCall, RegisterFontReply, SetFrameRateCall, SetTabTitleCall, PresentSheetCall, DismissSheetCall, SetSheetDetentCall, SetTitleScrollCall, PictureInPictureCall, ReleasePictureInPictureCall, ReleasePictureInPictureReply, TogglePictureInPictureCall, PictureInPictureRestoredCall, SetAppBadgeCall, NewDataStoreCall, NewDataStoreReply, CloseDataStoreCall, ListCookiesCall, SetCookieCall, DeleteCookieCall, ClearSiteDataCall, ClipboardHoldsReply } from './Wire'
 
 /** The calls a host does not implement: they log and do nothing. */
 export class HostStubs implements HostCalls {
@@ -19,7 +19,7 @@ export class HostStubs implements HostCalls {
     this.unsupported('timeZone')
     return new TimeZoneReply()
   }
-  /** the appearance and the accessibility preferences */
+  /** the appearance, the accessibility preferences, and the thresholds of touch gestures where the system has its own (Android's ViewConfiguration), in DIPs, DIPs a second and milliseconds, 0 for MyGo's; and what points: Touchscreen, and Mouse, a mouse, a touchpad or a pen */
   theme(): ThemeReply {
     this.unsupported('theme')
     return new ThemeReply()
@@ -37,7 +37,7 @@ export class HostStubs implements HostCalls {
   log(c: LogCall): void {
     this.unsupported('log')
   }
-  /** the screen's content: a web view, or a surface for native UI */
+  /** the screen's content: a web view, in the data store Store (NewDataStore; 0 for the default one), or a surface for native UI */
   createWindow(c: CreateWindowCall): CreateWindowReply {
     this.unsupported('createWindow')
     return new CreateWindowReply()
@@ -95,7 +95,7 @@ export class HostStubs implements HostCalls {
   popWindow(c: PopWindowCall): void {
     this.unsupported('popWindow')
   }
-  /** a router's pages as the window's stack of screens, its first page and those deeper (Titles, told apart by Keys): the screens of the keys the stack shows stay, the others are pushed, popped or replaced; none take the stack away. HideTabs tells, per screen, that the bar of tabs hides while it shows. Answered once the screen going out of sight holds what the surface shows, as the surface is about to show the page coming */
+  /** a router's pages as the window's stack of screens, its first page and those deeper (Titles, told apart by Keys): the screens of the keys the stack shows stay, the others are pushed, popped or replaced; none take the stack away. HideTabs tells, per screen, that the bar of tabs hides while it shows. PreventPop makes the back button report StackPopAttempt and disables swipe-back on iOS. Answered once the screen going out of sight holds what the surface shows, as the surface is about to show the page coming */
   setStack(c: SetStackCall): SetStackReply {
     this.unsupported('setStack')
     return new SetStackReply()
@@ -183,10 +183,12 @@ export class HostStubs implements HostCalls {
     this.unsupported('openURL')
     return new OpenURLReply()
   }
+  /** the secret, or Pending when reading it asks the user (Prompt the reason): SecretResult answers Req then; Code: 1 canceled, 2 invalidated, 3 unsupported */
   secretGet(c: SecretGetCall): SecretGetReply {
     this.unsupported('secretGet')
     return new SecretGetReply()
   }
+  /** Presence: 0 none, 1 the user (biometry or passcode), 2 biometry as enrolled; Code as SecretGet's; Pending when the host stores it off its UI thread: SecretResult answers Req then */
   secretSet(c: SecretSetCall): SecretSetReply {
     this.unsupported('secretSet')
     return new SecretSetReply()
@@ -204,6 +206,10 @@ export class HostStubs implements HostCalls {
   }
   removeAllNotifications(): void {
     this.unsupported('removeAllNotifications')
+  }
+  /** Go's listeners for NotificationAction Req ran; the host may finish the system's completion handler or broadcast */
+  notificationActionDone(c: NotificationActionDoneCall): void {
+    this.unsupported('notificationActionDone')
   }
   /** keeps the screen on while the app shows */
   keepAwake(c: KeepAwakeCall): void {
@@ -290,10 +296,11 @@ export class HostStubs implements HostCalls {
   setCursor(c: SetCursorCall): void {
     this.unsupported('setCursor')
   }
-  /** the tree of accessible elements changed; Focus names the one with the focus */
+  /** the tree of accessible elements changed; Focus names the one with the focus, and Layout is whether elements came, went or moved, or the focus did, rather than only what they say */
   accessibilityChanged(c: AccessibilityChangedCall): void {
     this.unsupported('accessibilityChanged')
   }
+  /** a text for the screen reader to read out: after what it is reading, or at once with Interrupt, as an alert's */
   announce(c: AnnounceCall): void {
     this.unsupported('announce')
   }
@@ -316,7 +323,7 @@ export class HostStubs implements HostCalls {
   hideMagnifier(c: HideMagnifierCall): void {
     this.unsupported('hideMagnifier')
   }
-  /** the metrics of a font (Android's Paint): ascent and descent, x-height, underline and strikethrough */
+  /** the metrics of a font (Android's Paint): ascent and descent, x-height and cap height, underline and strikethrough */
   textMetrics(c: TextMetricsCall): TextMetricsReply {
     this.unsupported('textMetrics')
     return new TextMetricsReply()
@@ -369,5 +376,56 @@ export class HostStubs implements HostCalls {
   /** updates the host navigation bar's scroll offset for large title collapse */
   setTitleScroll(c: SetTitleScrollCall): void {
     this.unsupported('setTitleScroll')
+  }
+  /** readies picture in picture for Player, the AVPlayer of a video window ID shows at X, Y, Width, Height, auto-starting in the background when Auto */
+  pictureInPicture(c: PictureInPictureCall): void {
+    this.unsupported('pictureInPicture')
+  }
+  /** stops and forgets Player's picture in picture; Go waits for it before it releases Player, which an earlier PictureInPicture still in the queue takes */
+  releasePictureInPicture(c: ReleasePictureInPictureCall): ReleasePictureInPictureReply {
+    this.unsupported('releasePictureInPicture')
+    return new ReleasePictureInPictureReply()
+  }
+  /** moves Player's video into or out of picture in picture */
+  togglePictureInPicture(c: TogglePictureInPictureCall): void {
+    this.unsupported('togglePictureInPicture')
+  }
+  /** the app shows Player's video again: the system may finish restoring it */
+  pictureInPictureRestored(c: PictureInPictureRestoredCall): void {
+    this.unsupported('pictureInPictureRestored')
+  }
+  /** the count on the app's icon (iOS) or launcher (Android); zero clears it. Not shown unless the person allows badges */
+  setAppBadge(c: SetAppBadgeCall): void {
+    this.unsupported('setAppBadge')
+  }
+  /** a website data store of a session: kept on disk under ID, a UUID, unless Ephemeral; Store numbers it, Error says why there is none */
+  newDataStore(c: NewDataStoreCall): NewDataStoreReply {
+    this.unsupported('newDataStore')
+    return new NewDataStoreReply()
+  }
+  /** the end of the app's use of a store, which goes once no web view uses it */
+  closeDataStore(c: CloseDataStoreCall): void {
+    this.unsupported('closeDataStore')
+  }
+  /** the store's cookies as lines of a Set-Cookie header's form (name=value; domain=…; path=…; expires=…; secure; httponly; samesite=…): every cookie, or with URL those a request to it sends */
+  listCookies(c: ListCookiesCall): void {
+    this.unsupported('listCookies')
+  }
+  /** a cookie to set, Name=Value with the Attributes of a Set-Cookie header (Path, SameSite, and Domain, Expires, Secure and HttpOnly when set) as a response from URL would; the other fields are what the cookie must be, which a store checks where it parses the attributes itself */
+  setCookie(c: SetCookieCall): void {
+    this.unsupported('setCookie')
+  }
+  /** the cookie of Name, Domain and Path to delete, if any; a store that can only set cookies sets Name= with the Attributes, which expire it, as a response from URL */
+  deleteCookie(c: DeleteCookieCall): void {
+    this.unsupported('deleteCookie')
+  }
+  /** the data of Types (platform.SiteData) to delete from the store, whatever its age */
+  clearSiteData(c: ClearSiteDataCall): void {
+    this.unsupported('clearSiteData')
+  }
+  /** what the clipboard holds, without reading it: a read has iOS ask the user, and Android tell them */
+  clipboardHolds(): ClipboardHoldsReply {
+    this.unsupported('clipboardHolds')
+    return new ClipboardHoldsReply()
   }
 }
